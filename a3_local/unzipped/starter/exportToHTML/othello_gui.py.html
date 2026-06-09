@@ -1,0 +1,272 @@
+<html>
+<head>
+<title>othello_gui.py</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+.s2 { color: #5f826b; font-style: italic;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #bcbec4;}
+.s5 { color: #2aacb8;}
+.s6 { color: #6aab73;}
+</style>
+</head>
+<body bgcolor="#1e1f22">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+othello_gui.py</font>
+</center></td></tr></table>
+<pre><span class="s0">#!/usr/bin/env python3</span>
+<span class="s0"># -*- coding: utf-8 -*-</span>
+<span class="s2">&quot;&quot;&quot; 
+A simple graphical user interface for the Othello game. 
+ 
+Original author: Daniel Bauer, Columbia University 
+&quot;&quot;&quot;</span>
+
+
+<span class="s3">import </span><span class="s1">sys</span>
+<span class="s3">import </span><span class="s1">getopt</span>
+<span class="s3">from </span><span class="s1">tkinter </span><span class="s3">import </span><span class="s4">*</span>
+<span class="s3">from </span><span class="s1">tkinter </span><span class="s3">import </span><span class="s1">scrolledtext</span>
+
+<span class="s0"># Class imports</span>
+<span class="s3">from </span><span class="s1">src </span><span class="s3">import </span><span class="s4">(</span>
+    <span class="s1">OthelloGameManager</span><span class="s4">,</span>
+    <span class="s1">OthelloPlayer</span><span class="s4">,</span>
+    <span class="s1">OthelloAIPlayer</span><span class="s4">,</span>
+    <span class="s1">InvalidMoveError</span><span class="s4">,</span>
+    <span class="s1">AiTimeoutError</span>
+<span class="s4">)</span>
+
+<span class="s0"># Function imports</span>
+<span class="s3">from </span><span class="s1">src </span><span class="s3">import </span><span class="s1">get_possible_moves</span><span class="s4">, </span><span class="s1">get_score</span>
+
+
+<span class="s3">class </span><span class="s1">OthelloGui</span><span class="s4">:</span>
+    <span class="s2">&quot;&quot;&quot; 
+    Graphical user interface for Othello. 
+    &quot;&quot;&quot;</span>
+
+    <span class="s3">def </span><span class="s1">__init__</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">game_manager</span><span class="s4">, </span><span class="s1">player1</span><span class="s4">, </span><span class="s1">player2</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Initialize the GUI, players, and game board. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">game </span><span class="s4">= </span><span class="s1">game_manager</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">players </span><span class="s4">= [</span><span class="s3">None</span><span class="s4">, </span><span class="s1">player1</span><span class="s4">, </span><span class="s1">player2</span><span class="s4">]</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">height </span><span class="s4">= </span><span class="s1">self</span><span class="s4">.</span><span class="s1">width </span><span class="s4">= </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">dimension</span>
+
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">offset </span><span class="s4">= </span><span class="s5">3</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">= </span><span class="s5">50</span>
+
+        <span class="s1">root </span><span class="s4">= </span><span class="s1">Tk</span><span class="s4">()</span>
+        <span class="s1">root</span><span class="s4">.</span><span class="s1">title</span><span class="s4">(</span><span class="s6">&quot;Othello&quot;</span><span class="s4">)</span>
+        <span class="s1">root</span><span class="s4">.</span><span class="s1">lift</span><span class="s4">()</span>
+        <span class="s1">root</span><span class="s4">.</span><span class="s1">attributes</span><span class="s4">(</span><span class="s6">&quot;-topmost&quot;</span><span class="s4">, </span><span class="s3">True</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">root </span><span class="s4">= </span><span class="s1">root</span>
+
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">canvas </span><span class="s4">= </span><span class="s1">Canvas</span><span class="s4">(</span>
+            <span class="s1">root</span><span class="s4">,</span>
+            <span class="s1">height</span><span class="s4">=</span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">height </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span><span class="s4">,</span>
+            <span class="s1">width</span><span class="s4">=</span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">width </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span><span class="s4">,</span>
+        <span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">move_label </span><span class="s4">= </span><span class="s1">Label</span><span class="s4">(</span><span class="s1">root</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">score_label </span><span class="s4">= </span><span class="s1">Label</span><span class="s4">(</span><span class="s1">root</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">text </span><span class="s4">= </span><span class="s1">scrolledtext</span><span class="s4">.</span><span class="s1">ScrolledText</span><span class="s4">(</span><span class="s1">root</span><span class="s4">, </span><span class="s1">width</span><span class="s4">=</span><span class="s5">70</span><span class="s4">, </span><span class="s1">height</span><span class="s4">=</span><span class="s5">10</span><span class="s4">)</span>
+
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">move_label</span><span class="s4">.</span><span class="s1">pack</span><span class="s4">(</span><span class="s1">side</span><span class="s4">=</span><span class="s6">&quot;top&quot;</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">score_label</span><span class="s4">.</span><span class="s1">pack</span><span class="s4">(</span><span class="s1">side</span><span class="s4">=</span><span class="s6">&quot;top&quot;</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">canvas</span><span class="s4">.</span><span class="s1">pack</span><span class="s4">()</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">text</span><span class="s4">.</span><span class="s1">pack</span><span class="s4">()</span>
+
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_board</span><span class="s4">()</span>
+
+    <span class="s3">def </span><span class="s1">get_position</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">x</span><span class="s4">, </span><span class="s1">y</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Convert pixel coordinates to board position. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">i </span><span class="s4">= (</span><span class="s1">x </span><span class="s4">- </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span><span class="s4">) // </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size</span>
+        <span class="s1">j </span><span class="s4">= (</span><span class="s1">y </span><span class="s4">- </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span><span class="s4">) // </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size</span>
+        <span class="s3">return </span><span class="s1">i</span><span class="s4">, </span><span class="s1">j</span>
+
+    <span class="s3">def </span><span class="s1">mouse_pressed</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">event</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Handle human player move on mouse click. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">i</span><span class="s4">, </span><span class="s1">j </span><span class="s4">= </span><span class="s1">self</span><span class="s4">.</span><span class="s1">get_position</span><span class="s4">(</span><span class="s1">event</span><span class="s4">.</span><span class="s1">x</span><span class="s4">, </span><span class="s1">event</span><span class="s4">.</span><span class="s1">y</span><span class="s4">)</span>
+        <span class="s3">try</span><span class="s4">:</span>
+            <span class="s1">player </span><span class="s4">= </span><span class="s6">&quot;Dark&quot; </span><span class="s3">if </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player </span><span class="s4">== </span><span class="s5">1 </span><span class="s3">else </span><span class="s6">&quot;Light&quot;</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">log</span><span class="s4">(</span><span class="s6">f&quot;</span><span class="s3">{</span><span class="s1">player</span><span class="s3">}</span><span class="s6">: </span><span class="s3">{</span><span class="s1">i</span><span class="s3">}</span><span class="s6">,</span><span class="s3">{</span><span class="s1">j</span><span class="s3">}</span><span class="s6">&quot;</span><span class="s4">)</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">play</span><span class="s4">(</span><span class="s1">i</span><span class="s4">, </span><span class="s1">j</span><span class="s4">)</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_board</span><span class="s4">()</span>
+
+            <span class="s3">if not </span><span class="s1">get_possible_moves</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">board</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player</span><span class="s4">):</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">shutdown</span><span class="s4">(</span><span class="s6">&quot;Game Over&quot;</span><span class="s4">)</span>
+            <span class="s3">elif </span><span class="s1">isinstance</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player</span><span class="s4">], </span><span class="s1">OthelloAIPlayer</span><span class="s4">):</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">unbind</span><span class="s4">(</span><span class="s6">&quot;&lt;Button-1&gt;&quot;</span><span class="s4">)</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">after</span><span class="s4">(</span><span class="s5">100</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">ai_move</span><span class="s4">)</span>
+
+        <span class="s3">except </span><span class="s1">InvalidMoveError</span><span class="s4">:</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">log</span><span class="s4">(</span><span class="s6">f&quot;Invalid move. </span><span class="s3">{</span><span class="s1">i</span><span class="s3">}</span><span class="s6">,</span><span class="s3">{</span><span class="s1">j</span><span class="s3">}</span><span class="s6">&quot;</span><span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">shutdown</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">text</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        End the game and terminate any AI processes. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">move_label</span><span class="s4">[</span><span class="s6">&quot;text&quot;</span><span class="s4">] = </span><span class="s1">text</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">unbind</span><span class="s4">(</span><span class="s6">&quot;&lt;Button-1&gt;&quot;</span><span class="s4">)</span>
+        <span class="s3">if </span><span class="s1">isinstance</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s5">1</span><span class="s4">], </span><span class="s1">OthelloAIPlayer</span><span class="s4">):</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s5">1</span><span class="s4">].</span><span class="s1">kill</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">)</span>
+        <span class="s3">elif </span><span class="s1">isinstance</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s5">2</span><span class="s4">], </span><span class="s1">OthelloAIPlayer</span><span class="s4">):</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s5">2</span><span class="s4">].</span><span class="s1">kill</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">ai_move</span><span class="s4">(</span><span class="s1">self</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Make a move for the AI player. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">player_obj </span><span class="s4">= </span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player</span><span class="s4">]</span>
+        <span class="s3">try</span><span class="s4">:</span>
+            <span class="s1">i</span><span class="s4">, </span><span class="s1">j </span><span class="s4">= </span><span class="s1">player_obj</span><span class="s4">.</span><span class="s1">get_move</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">)</span>
+            <span class="s1">player </span><span class="s4">= </span><span class="s6">&quot;Dark&quot; </span><span class="s3">if </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player </span><span class="s4">== </span><span class="s5">1 </span><span class="s3">else </span><span class="s6">&quot;Light&quot;</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">log</span><span class="s4">(</span><span class="s6">f&quot;</span><span class="s3">{</span><span class="s1">player_obj</span><span class="s4">.</span><span class="s1">name</span><span class="s3">} {</span><span class="s1">player</span><span class="s3">}</span><span class="s6">: </span><span class="s3">{</span><span class="s1">i</span><span class="s3">}</span><span class="s6">,</span><span class="s3">{</span><span class="s1">j</span><span class="s3">}</span><span class="s6">&quot;</span><span class="s4">)</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">play</span><span class="s4">(</span><span class="s1">i</span><span class="s4">, </span><span class="s1">j</span><span class="s4">)</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_board</span><span class="s4">()</span>
+
+            <span class="s3">if not </span><span class="s1">get_possible_moves</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">board</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player</span><span class="s4">):</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">shutdown</span><span class="s4">(</span><span class="s6">&quot;Game Over&quot;</span><span class="s4">)</span>
+            <span class="s3">elif </span><span class="s1">isinstance</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player</span><span class="s4">], </span><span class="s1">OthelloAIPlayer</span><span class="s4">):</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">after</span><span class="s4">(</span><span class="s5">1</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">ai_move</span><span class="s4">)</span>
+            <span class="s3">else</span><span class="s4">:</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">bind</span><span class="s4">(</span><span class="s6">&quot;&lt;Button-1&gt;&quot;</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">mouse_pressed</span><span class="s4">)</span>
+
+        <span class="s3">except </span><span class="s1">AiTimeoutError</span><span class="s4">:</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">shutdown</span><span class="s4">(</span><span class="s6">f&quot;Game Over, </span><span class="s3">{</span><span class="s1">player_obj</span><span class="s4">.</span><span class="s1">name</span><span class="s3">} </span><span class="s6">lost (timeout)&quot;</span><span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">run</span><span class="s4">(</span><span class="s1">self</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Start the main loop of the GUI. 
+        &quot;&quot;&quot;</span>
+        <span class="s3">if </span><span class="s1">isinstance</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">players</span><span class="s4">[</span><span class="s5">1</span><span class="s4">], </span><span class="s1">OthelloAIPlayer</span><span class="s4">):</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">after</span><span class="s4">(</span><span class="s5">10</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">ai_move</span><span class="s4">)</span>
+        <span class="s3">else</span><span class="s4">:</span>
+            <span class="s1">self</span><span class="s4">.</span><span class="s1">root</span><span class="s4">.</span><span class="s1">bind</span><span class="s4">(</span><span class="s6">&quot;&lt;Button-1&gt;&quot;</span><span class="s4">, </span><span class="s1">self</span><span class="s4">.</span><span class="s1">mouse_pressed</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_board</span><span class="s4">()</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">canvas</span><span class="s4">.</span><span class="s1">mainloop</span><span class="s4">()</span>
+
+    <span class="s3">def </span><span class="s1">draw_board</span><span class="s4">(</span><span class="s1">self</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Redraw the entire game board and score labels. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_grid</span><span class="s4">()</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_disks</span><span class="s4">()</span>
+        <span class="s1">player </span><span class="s4">= </span><span class="s6">&quot;Dark&quot; </span><span class="s3">if </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">current_player </span><span class="s4">== </span><span class="s5">1 </span><span class="s3">else </span><span class="s6">&quot;Light&quot;</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">move_label</span><span class="s4">[</span><span class="s6">&quot;text&quot;</span><span class="s4">] = </span><span class="s1">player</span>
+        <span class="s1">dark_score</span><span class="s4">, </span><span class="s1">light_score </span><span class="s4">= </span><span class="s1">get_score</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">board</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">score_label</span><span class="s4">[</span><span class="s6">&quot;text&quot;</span><span class="s4">] = </span><span class="s6">f&quot;Dark </span><span class="s3">{</span><span class="s1">dark_score</span><span class="s3">} </span><span class="s6">: </span><span class="s3">{</span><span class="s1">light_score</span><span class="s3">} </span><span class="s6">Light&quot;</span>
+
+    <span class="s3">def </span><span class="s1">log</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">msg</span><span class="s4">, </span><span class="s1">newline</span><span class="s4">=</span><span class="s3">True</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Log a message to the scrollable text box. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">text</span><span class="s4">.</span><span class="s1">insert</span><span class="s4">(</span><span class="s6">&quot;end&quot;</span><span class="s4">, </span><span class="s6">f&quot;</span><span class="s3">{</span><span class="s1">msg</span><span class="s3">}\n</span><span class="s6">&quot; </span><span class="s3">if </span><span class="s1">newline </span><span class="s3">else </span><span class="s1">msg</span><span class="s4">)</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">text</span><span class="s4">.</span><span class="s1">see</span><span class="s4">(</span><span class="s6">&quot;end&quot;</span><span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">draw_grid</span><span class="s4">(</span><span class="s1">self</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Draw the grid lines on the board. 
+        &quot;&quot;&quot;</span>
+        <span class="s3">for </span><span class="s1">i </span><span class="s3">in </span><span class="s1">range</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">height</span><span class="s4">):</span>
+            <span class="s3">for </span><span class="s1">j </span><span class="s3">in </span><span class="s1">range</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">width</span><span class="s4">):</span>
+                <span class="s1">x0 </span><span class="s4">= </span><span class="s1">i </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+                <span class="s1">y0 </span><span class="s4">= </span><span class="s1">j </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+                <span class="s1">x1 </span><span class="s4">= (</span><span class="s1">i </span><span class="s4">+ </span><span class="s5">1</span><span class="s4">) * </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+                <span class="s1">y1 </span><span class="s4">= (</span><span class="s1">j </span><span class="s4">+ </span><span class="s5">1</span><span class="s4">) * </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+                <span class="s1">self</span><span class="s4">.</span><span class="s1">canvas</span><span class="s4">.</span><span class="s1">create_rectangle</span><span class="s4">(</span><span class="s1">x0</span><span class="s4">, </span><span class="s1">y0</span><span class="s4">, </span><span class="s1">x1</span><span class="s4">, </span><span class="s1">y1</span><span class="s4">, </span><span class="s1">fill</span><span class="s4">=</span><span class="s6">&quot;dark green&quot;</span><span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">draw_disk</span><span class="s4">(</span><span class="s1">self</span><span class="s4">, </span><span class="s1">i</span><span class="s4">, </span><span class="s1">j</span><span class="s4">, </span><span class="s1">color</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Draw a disk at a specific board position. 
+        &quot;&quot;&quot;</span>
+        <span class="s1">x </span><span class="s4">= </span><span class="s1">i </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+        <span class="s1">y </span><span class="s4">= </span><span class="s1">j </span><span class="s4">* </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">offset</span>
+        <span class="s1">padding </span><span class="s4">= </span><span class="s5">2</span>
+        <span class="s1">self</span><span class="s4">.</span><span class="s1">canvas</span><span class="s4">.</span><span class="s1">create_oval</span><span class="s4">(</span>
+            <span class="s1">x </span><span class="s4">+ </span><span class="s1">padding</span><span class="s4">,</span>
+            <span class="s1">y </span><span class="s4">+ </span><span class="s1">padding</span><span class="s4">,</span>
+            <span class="s1">x </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">- </span><span class="s1">padding</span><span class="s4">,</span>
+            <span class="s1">y </span><span class="s4">+ </span><span class="s1">self</span><span class="s4">.</span><span class="s1">cell_size </span><span class="s4">- </span><span class="s1">padding</span><span class="s4">,</span>
+            <span class="s1">fill</span><span class="s4">=</span><span class="s1">color</span><span class="s4">,</span>
+        <span class="s4">)</span>
+
+    <span class="s3">def </span><span class="s1">draw_disks</span><span class="s4">(</span><span class="s1">self</span><span class="s4">):</span>
+        <span class="s2">&quot;&quot;&quot; 
+        Draw all disks currently on the board. 
+        &quot;&quot;&quot;</span>
+        <span class="s3">for </span><span class="s1">i </span><span class="s3">in </span><span class="s1">range</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">height</span><span class="s4">):</span>
+            <span class="s3">for </span><span class="s1">j </span><span class="s3">in </span><span class="s1">range</span><span class="s4">(</span><span class="s1">self</span><span class="s4">.</span><span class="s1">width</span><span class="s4">):</span>
+                <span class="s3">if </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">board</span><span class="s4">[</span><span class="s1">i</span><span class="s4">][</span><span class="s1">j</span><span class="s4">] == </span><span class="s5">1</span><span class="s4">:</span>
+                    <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_disk</span><span class="s4">(</span><span class="s1">j</span><span class="s4">, </span><span class="s1">i</span><span class="s4">, </span><span class="s6">&quot;black&quot;</span><span class="s4">)</span>
+                <span class="s3">elif </span><span class="s1">self</span><span class="s4">.</span><span class="s1">game</span><span class="s4">.</span><span class="s1">board</span><span class="s4">[</span><span class="s1">i</span><span class="s4">][</span><span class="s1">j</span><span class="s4">] == </span><span class="s5">2</span><span class="s4">:</span>
+                    <span class="s1">self</span><span class="s4">.</span><span class="s1">draw_disk</span><span class="s4">(</span><span class="s1">j</span><span class="s4">, </span><span class="s1">i</span><span class="s4">, </span><span class="s6">&quot;white&quot;</span><span class="s4">)</span>
+
+
+<span class="s3">def </span><span class="s1">main</span><span class="s4">(</span><span class="s1">argv</span><span class="s4">):</span>
+    <span class="s1">size </span><span class="s4">= </span><span class="s5">0</span>
+    <span class="s1">limit </span><span class="s4">= -</span><span class="s5">1</span>
+    <span class="s1">ordering </span><span class="s4">= </span><span class="s1">caching </span><span class="s4">= </span><span class="s1">minimax </span><span class="s4">= </span><span class="s3">False</span>
+    <span class="s1">agent1 </span><span class="s4">= </span><span class="s1">agent2 </span><span class="s4">= </span><span class="s3">None</span>
+
+    <span class="s3">try</span><span class="s4">:</span>
+        <span class="s1">opts</span><span class="s4">, </span><span class="s1">args </span><span class="s4">= </span><span class="s1">getopt</span><span class="s4">.</span><span class="s1">getopt</span><span class="s4">(</span>
+            <span class="s1">argv</span><span class="s4">, </span><span class="s6">&quot;hcmol:d:a:b:&quot;</span><span class="s4">, [</span><span class="s6">&quot;limit=&quot;</span><span class="s4">, </span><span class="s6">&quot;dimension=&quot;</span><span class="s4">, </span><span class="s6">&quot;agent1=&quot;</span><span class="s4">, </span><span class="s6">&quot;agent2=&quot;</span><span class="s4">]</span>
+        <span class="s4">)</span>
+    <span class="s3">except </span><span class="s1">getopt</span><span class="s4">.</span><span class="s1">GetoptError</span><span class="s4">:</span>
+        <span class="s1">print</span><span class="s4">(</span><span class="s6">&quot;Usage: othello_gui.py -d &lt;dimension&gt; [-a &lt;agentA&gt; -b &lt;agentB&gt; -l &lt;depth-limit&gt; -c -o -m]&quot;</span><span class="s4">)</span>
+        <span class="s1">sys</span><span class="s4">.</span><span class="s1">exit</span><span class="s4">(</span><span class="s5">2</span><span class="s4">)</span>
+
+    <span class="s3">for </span><span class="s1">opt</span><span class="s4">, </span><span class="s1">arg </span><span class="s3">in </span><span class="s1">opts</span><span class="s4">:</span>
+        <span class="s3">if </span><span class="s1">opt </span><span class="s4">== </span><span class="s6">&quot;-h&quot;</span><span class="s4">:</span>
+            <span class="s1">print</span><span class="s4">(</span><span class="s6">&quot;Usage: othello_gui.py -d &lt;dimension&gt; -a &lt;agentA&gt; [-b &lt;agentB&gt; -l &lt;depth-limit&gt; -c -o -m]&quot;</span><span class="s4">)</span>
+            <span class="s1">sys</span><span class="s4">.</span><span class="s1">exit</span><span class="s4">()</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-d&quot;</span><span class="s4">, </span><span class="s6">&quot;--dimension&quot;</span><span class="s4">):</span>
+            <span class="s1">size </span><span class="s4">= </span><span class="s1">int</span><span class="s4">(</span><span class="s1">arg</span><span class="s4">)</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-a&quot;</span><span class="s4">, </span><span class="s6">&quot;--agentA&quot;</span><span class="s4">):</span>
+            <span class="s1">agent1 </span><span class="s4">= </span><span class="s1">arg</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-b&quot;</span><span class="s4">, </span><span class="s6">&quot;--agentB&quot;</span><span class="s4">):</span>
+            <span class="s1">agent2 </span><span class="s4">= </span><span class="s1">arg</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-c&quot;</span><span class="s4">, </span><span class="s6">&quot;--caching&quot;</span><span class="s4">):</span>
+            <span class="s1">caching </span><span class="s4">= </span><span class="s3">True</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-m&quot;</span><span class="s4">, </span><span class="s6">&quot;--minimax&quot;</span><span class="s4">):</span>
+            <span class="s1">minimax </span><span class="s4">= </span><span class="s3">True</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-o&quot;</span><span class="s4">, </span><span class="s6">&quot;--ordering&quot;</span><span class="s4">):</span>
+            <span class="s1">ordering </span><span class="s4">= </span><span class="s3">True</span>
+        <span class="s3">elif </span><span class="s1">opt </span><span class="s3">in </span><span class="s4">(</span><span class="s6">&quot;-l&quot;</span><span class="s4">, </span><span class="s6">&quot;--limit&quot;</span><span class="s4">):</span>
+            <span class="s1">limit </span><span class="s4">= </span><span class="s1">int</span><span class="s4">(</span><span class="s1">arg</span><span class="s4">)</span>
+
+    <span class="s3">if </span><span class="s1">size </span><span class="s4">&lt;= </span><span class="s5">0</span><span class="s4">:</span>
+        <span class="s1">print</span><span class="s4">(</span><span class="s6">&quot;Please provide a board size.&quot;</span><span class="s4">)</span>
+        <span class="s1">print</span><span class="s4">(</span><span class="s6">&quot;Usage: othello_gui.py -d &lt;dimension&gt; [-a &lt;agentA&gt; -b &lt;agentB&gt; -l &lt;depth-limit&gt; -c -o -m]&quot;</span><span class="s4">)</span>
+        <span class="s1">sys</span><span class="s4">.</span><span class="s1">exit</span><span class="s4">(</span><span class="s5">2</span><span class="s4">)</span>
+
+    <span class="s3">if </span><span class="s1">agent1 </span><span class="s3">and </span><span class="s1">agent2</span><span class="s4">:</span>
+        <span class="s1">p1 </span><span class="s4">= </span><span class="s1">OthelloAIPlayer</span><span class="s4">(</span><span class="s1">agent1</span><span class="s4">, </span><span class="s5">1</span><span class="s4">, </span><span class="s1">limit</span><span class="s4">, </span><span class="s1">minimax</span><span class="s4">, </span><span class="s1">caching</span><span class="s4">, </span><span class="s1">ordering</span><span class="s4">)</span>
+        <span class="s1">p2 </span><span class="s4">= </span><span class="s1">OthelloAIPlayer</span><span class="s4">(</span><span class="s1">agent2</span><span class="s4">, </span><span class="s5">2</span><span class="s4">, </span><span class="s1">limit</span><span class="s4">, </span><span class="s1">minimax</span><span class="s4">, </span><span class="s1">caching</span><span class="s4">, </span><span class="s1">ordering</span><span class="s4">)</span>
+    <span class="s3">elif </span><span class="s1">agent1</span><span class="s4">:</span>
+        <span class="s1">p1 </span><span class="s4">= </span><span class="s1">OthelloPlayer</span><span class="s4">(</span><span class="s5">1</span><span class="s4">)</span>
+        <span class="s1">p2 </span><span class="s4">= </span><span class="s1">OthelloAIPlayer</span><span class="s4">(</span><span class="s1">agent1</span><span class="s4">, </span><span class="s5">2</span><span class="s4">, </span><span class="s1">limit</span><span class="s4">, </span><span class="s1">minimax</span><span class="s4">, </span><span class="s1">caching</span><span class="s4">, </span><span class="s1">ordering</span><span class="s4">)</span>
+    <span class="s3">else</span><span class="s4">:</span>
+        <span class="s1">p1 </span><span class="s4">= </span><span class="s1">OthelloPlayer</span><span class="s4">(</span><span class="s5">1</span><span class="s4">)</span>
+        <span class="s1">p2 </span><span class="s4">= </span><span class="s1">OthelloPlayer</span><span class="s4">(</span><span class="s5">2</span><span class="s4">)</span>
+
+    <span class="s1">game </span><span class="s4">= </span><span class="s1">OthelloGameManager</span><span class="s4">(</span><span class="s1">size</span><span class="s4">)</span>
+    <span class="s1">gui </span><span class="s4">= </span><span class="s1">OthelloGui</span><span class="s4">(</span><span class="s1">game</span><span class="s4">, </span><span class="s1">p1</span><span class="s4">, </span><span class="s1">p2</span><span class="s4">)</span>
+    <span class="s1">gui</span><span class="s4">.</span><span class="s1">run</span><span class="s4">()</span>
+
+
+<span class="s3">if </span><span class="s1">__name__ </span><span class="s4">== </span><span class="s6">&quot;__main__&quot;</span><span class="s4">:</span>
+    <span class="s1">main</span><span class="s4">(</span><span class="s1">sys</span><span class="s4">.</span><span class="s1">argv</span><span class="s4">[</span><span class="s5">1</span><span class="s4">:])</span>
+</pre>
+</body>
+</html>
